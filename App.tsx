@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { DEFECT_DATA } from './constants';
 import DefectTable from './components/DefectTable';
 import { analyzeDefectData } from './services/geminiService';
 import { AiAnalysisResult, DefectCategory, DefectItem } from './types';
-import { Bot, Loader2, FileText, CheckCircle2, AlertCircle, Plus } from 'lucide-react';
+import { Bot, Loader2, FileText, CheckCircle2, AlertCircle, Plus, Download, Upload } from 'lucide-react';
 
 function App() {
   // Initialize state with the constant data
@@ -11,6 +11,7 @@ function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<AiAnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // --- handlers for editing ---
 
@@ -141,6 +142,51 @@ function App() {
     }));
   };
 
+  // --- Import / Export Handlers ---
+
+  const handleExportJson = () => {
+    const jsonString = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonString], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `vay_defect_backup_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleImportClick = () => {
+    if (fileInputRef.current) {
+        fileInputRef.current.click();
+    }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const content = e.target?.result as string;
+            const parsedData = JSON.parse(content);
+            if (Array.isArray(parsedData)) {
+                setData(parsedData);
+                alert("Import successful!");
+            } else {
+                alert("Invalid file format: Data must be an array.");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Error parsing JSON file.");
+        }
+    };
+    reader.readAsText(file);
+    // Reset input so same file can be selected again
+    event.target.value = ''; 
+  };
+
   // --- AI Analysis ---
 
   const handleAiAnalysis = async () => {
@@ -170,6 +216,15 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-100 font-sans text-gray-900 pb-12">
+      {/* Hidden file input for import */}
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        onChange={handleFileChange} 
+        accept=".json" 
+        style={{ display: 'none' }} 
+      />
+
       {/* Header */}
       <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -178,18 +233,43 @@ function App() {
                 <h1 className="text-xl font-bold text-gray-800 tracking-tight">VAY Chinnakhet <span className="text-gray-500 font-normal text-sm">| Defect Tracking</span></h1>
             </div>
             
-            <button 
-                onClick={handleAiAnalysis}
-                disabled={isAnalyzing}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                    isAnalyzing 
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed" 
-                    : "bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg"
-                }`}
-            >
-                {isAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
-                {isAnalyzing ? "กำลังวิเคราะห์..." : "วิเคราะห์ด้วย AI"}
-            </button>
+            <div className="flex items-center gap-2">
+                {/* Import Button */}
+                <button 
+                    onClick={handleImportClick}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors border border-gray-300"
+                    title="Import JSON Backup"
+                >
+                    <Upload className="w-4 h-4" />
+                    <span className="hidden sm:inline">Import</span>
+                </button>
+
+                 {/* Export Button */}
+                 <button 
+                    onClick={handleExportJson}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors border border-gray-300"
+                    title="Export JSON Backup"
+                >
+                    <Download className="w-4 h-4" />
+                    <span className="hidden sm:inline">Backup</span>
+                </button>
+
+                <div className="h-6 w-px bg-gray-300 mx-1"></div>
+
+                {/* AI Button */}
+                <button 
+                    onClick={handleAiAnalysis}
+                    disabled={isAnalyzing}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                        isAnalyzing 
+                        ? "bg-gray-100 text-gray-400 cursor-not-allowed" 
+                        : "bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg"
+                    }`}
+                >
+                    {isAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
+                    {isAnalyzing ? "กำลังวิเคราะห์..." : "วิเคราะห์ด้วย AI"}
+                </button>
+            </div>
         </div>
       </header>
 

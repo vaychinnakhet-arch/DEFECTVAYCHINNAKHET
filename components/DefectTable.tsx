@@ -27,7 +27,7 @@ const DateStatusInput = ({ value, onChange, bgClass, textClass }: { value: strin
         if (showPopover) setShowPopover(false);
     };
     const handleClickOutside = (event: MouseEvent) => {
-      // Check if click is on the input or the popover (we need a way to ID the popover since it's in a portal conceptually or just fixed)
+      // Check if click is on the input or the popover
       const target = event.target as HTMLElement;
       if (inputRef.current && inputRef.current.contains(target)) return;
       
@@ -39,7 +39,7 @@ const DateStatusInput = ({ value, onChange, bgClass, textClass }: { value: strin
 
     if (showPopover) {
         document.addEventListener('mousedown', handleClickOutside);
-        window.addEventListener('scroll', handleScroll, true); // Capture scroll to close popover
+        window.addEventListener('scroll', handleScroll, true); 
     }
     return () => {
         document.removeEventListener('mousedown', handleClickOutside);
@@ -50,8 +50,9 @@ const DateStatusInput = ({ value, onChange, bgClass, textClass }: { value: strin
   const handleFocus = () => {
     if (inputRef.current) {
         const rect = inputRef.current.getBoundingClientRect();
+        // Calculate position relative to viewport, but we use fixed positioning for the popover
         setPopoverPos({
-            top: rect.bottom + 5, // 5px offset
+            top: rect.bottom + 5,
             left: rect.left + (rect.width / 2)
         });
         setShowPopover(true);
@@ -146,7 +147,7 @@ const DefectTable: React.FC<DefectTableProps> = ({
 
   return (
     <div className="overflow-x-auto shadow-lg border border-gray-400 rounded-lg">
-      <table className="w-full min-w-[1100px] border-collapse bg-white text-sm md:text-base">
+      <table className="w-full min-w-[1400px] border-collapse bg-white text-sm md:text-base">
         <thead>
           <tr className="bg-gray-50 border-b border-gray-400">
             <th className="border-r border-gray-400 p-2 w-16 text-center font-bold">ลำดับ</th>
@@ -154,8 +155,10 @@ const DefectTable: React.FC<DefectTableProps> = ({
             <th className="border-r border-gray-400 p-2 w-20 text-center font-bold text-xs md:text-sm">Defect<br/>ทั้งหมด</th>
             <th className="border-r border-gray-400 p-2 w-20 text-center font-bold text-xs md:text-sm">แก้ไข<br/>แล้ว</th>
             <th className="border-r border-gray-400 p-2 w-20 text-center font-bold text-xs md:text-sm">คงเหลือ</th>
-            <th className="border-r border-gray-400 p-2 w-32 text-center font-bold">แผนตรวจ</th>
-            <th className="border-r border-gray-400 p-2 w-32 text-center font-bold">แผนแก้ไขแล้วเสร็จ</th>
+            <th className="border-r border-gray-400 p-2 w-28 text-center font-bold">แผนตรวจ</th>
+            <th className="border-r border-gray-400 p-2 w-28 text-center font-bold">แผนแก้ไข</th>
+            <th className="border-r border-gray-400 p-2 w-28 text-center font-bold bg-yellow-50 text-yellow-900">แก้ไขเสร็จ</th>
+            <th className="border-r border-gray-400 p-2 w-28 text-center font-bold bg-green-50 text-green-900">ตัด Defect</th>
             <th className="p-2 w-48 text-center font-bold border-r border-gray-400">หมายเหตุ</th>
             <th className="p-2 w-12 text-center font-bold text-gray-400"><span className="sr-only">Actions</span></th>
           </tr>
@@ -232,6 +235,27 @@ const DefectTable: React.FC<DefectTableProps> = ({
                             textClass={getCellTextClass(category.singleItemData?.fixPlan || "", category.singleItemData?.isDone)}
                         />
                       </td>
+                      
+                      {/* NEW: Fixed Date */}
+                      <td className={`border-r border-gray-400 p-0 ${getCellBgClass(category.singleItemData?.fixedDate || "")}`}>
+                        <DateStatusInput 
+                            value={category.singleItemData?.fixedDate || ""}
+                            onChange={(val) => onUpdateCategory(category.id, 'fixedDate', val)}
+                            bgClass={getCellBgClass(category.singleItemData?.fixedDate || "")}
+                            textClass={getCellTextClass(category.singleItemData?.fixedDate || "")}
+                        />
+                      </td>
+                      
+                      {/* NEW: Closed Date */}
+                      <td className={`border-r border-gray-400 p-0 ${getCellBgClass(category.singleItemData?.closedDate || "")}`}>
+                        <DateStatusInput 
+                            value={category.singleItemData?.closedDate || ""}
+                            onChange={(val) => onUpdateCategory(category.id, 'closedDate', val)}
+                            bgClass={getCellBgClass(category.singleItemData?.closedDate || "")}
+                            textClass={getCellTextClass(category.singleItemData?.closedDate || "")}
+                        />
+                      </td>
+
                       <td className="border-r border-gray-400 p-0 bg-white">
                         <input 
                             type="text"
@@ -252,7 +276,7 @@ const DefectTable: React.FC<DefectTableProps> = ({
                   ) : (
                     // Category Header for Group with Items
                     <>
-                      <td className="border-r border-gray-400 p-0 bg-white relative" colSpan={7}>
+                      <td className="border-r border-gray-400 p-0 bg-white relative" colSpan={9}>
                          <div className="flex items-center justify-between">
                             <input 
                                 type="text" 
@@ -336,6 +360,27 @@ const DefectTable: React.FC<DefectTableProps> = ({
                             textClass={getCellTextClass(item.fixPlan, item.isDone)}
                         />
                     </td>
+
+                    {/* NEW: Fixed Date */}
+                    <td className={`border-r border-gray-400 p-0 ${getCellBgClass(item.fixedDate || "")}`}>
+                        <DateStatusInput 
+                            value={item.fixedDate || ""}
+                            onChange={(val) => onUpdateSubItem(category.id, index, 'fixedDate', val)}
+                            bgClass={getCellBgClass(item.fixedDate || "")}
+                            textClass={getCellTextClass(item.fixedDate || "")}
+                        />
+                    </td>
+                    
+                    {/* NEW: Closed Date */}
+                    <td className={`border-r border-gray-400 p-0 ${getCellBgClass(item.closedDate || "")}`}>
+                        <DateStatusInput 
+                            value={item.closedDate || ""}
+                            onChange={(val) => onUpdateSubItem(category.id, index, 'closedDate', val)}
+                            bgClass={getCellBgClass(item.closedDate || "")}
+                            textClass={getCellTextClass(item.closedDate || "")}
+                        />
+                    </td>
+
                     <td className="border-r border-gray-400 p-0 bg-white">
                         <input 
                             type="text"
